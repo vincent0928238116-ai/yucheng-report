@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.pdf
+logo_b64.txt
+.env
