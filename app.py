@@ -8,14 +8,53 @@ Flask Web App: 表單填寫 → PDF 下載（無資料庫，stateless）
 啟動：python3 app.py
 """
 
-import io, base64, re
+import io, base64, re, os, hmac, secrets
 from pathlib import Path
-from flask import Flask, render_template_string, request, send_file, Response
+from flask import Flask, render_template_string, request, send_file, Response, session, redirect
 from jinja2 import Template
 import weasyprint
 
 app = Flask(__name__)
 SCRIPT_DIR = Path(__file__).parent
+
+# ──────────────────────────────────────────────────────────
+# 存取保護
+# 客戶必須使用管理者提供的秘密連結進入：/?access=<APP_ACCESS_TOKEN>
+# 驗證成功後以安全 session cookie 維持本次瀏覽器的使用權限。
+# ──────────────────────────────────────────────────────────
+ACCESS_TOKEN = os.environ.get('APP_ACCESS_TOKEN', '').strip()
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE', '').lower() in {'1', 'true', 'yes'},
+)
+
+
+@app.before_request
+def require_access_token():
+    if request.endpoint == 'healthz':
+        return None
+
+    if not ACCESS_TOKEN:
+        return '服務尚未設定存取連結', 503
+
+    if session.get('authorized') is True:
+        return None
+
+    supplied_token = request.args.get('access', '')
+    if supplied_token and hmac.compare_digest(supplied_token, ACCESS_TOKEN):
+        session.clear()
+        session['authorized'] = True
+        return redirect(request.path)
+
+    # 未授權時刻意回傳 404，不透露服務是否存在。
+    return 'Not Found', 404
+
+
+@app.route('/healthz')
+def healthz():
+    return {'status': 'ok'}
 
 # ──────────────────────────────────────────────────────────
 # Logo 載入（啟動時讀取一次）
@@ -1795,4 +1834,4 @@ def generate_corporate():
 
 # ══════════════════════════════════════════════════════════
 if __name__ == '__main__':
-    import os; app.run(debug=False, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
+    app.run(debug=False, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

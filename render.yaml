@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: yucheng-report
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ACCESS_TOKEN
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
