@@ -29,3 +29,5 @@ docker run --rm -p 8080:8080 \
 ```
 
 健康檢查：`GET /healthz`
+
+正式環境使用單一 Gunicorn worker 搭配兩個 threads，確保產生 PDF 時健康檢查仍可回應，同時控制免費方案的記憶體用量。
