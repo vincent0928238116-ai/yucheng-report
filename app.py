@@ -383,7 +383,7 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
   <div class="highlight-box">
     <div class="highlight-label">每月正向現金流</div>
     <div class="highlight-value">{{ cashflow_after }}</div>
-    <div class="highlight-unit">（寬限期後）</div>
+    <div class="highlight-unit">萬元／月（寬限期後）</div>
   </div>
 </div>
 
@@ -416,12 +416,13 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
 <table class="table-info avoid-break">
   <tr><td class="info-label">預估不動產淨值</td><td>約新台幣 {{ net_value }} 萬元</td></tr>
   <tr><td class="info-label">預估可申請房貸額度</td><td>約新台幣 {{ loan_amount }} 萬元</td></tr>
-  <tr><td class="info-label">寬限期</td><td>最長可申請 3 年</td></tr>
-  <tr><td class="info-label">最長還款年限</td><td>30 年</td></tr>
-  <tr><td class="info-label">參考利率（房貸）</td><td>2.68%</td></tr>
+  <tr><td class="info-label">最高可貸成數</td><td>{{ max_ltv }}</td></tr>
+  <tr><td class="info-label">寬限期</td><td>{{ grace_period }}</td></tr>
+  <tr><td class="info-label">最長還款年限</td><td>{{ max_term }}</td></tr>
+  <tr><td class="info-label">參考利率（房貸）</td><td>{{ mtg_rate }}</td></tr>
   <tr><td class="info-label">裝潢貸款額度</td><td>約新台幣 {{ reno_amount }} 萬元</td></tr>
-  <tr><td class="info-label">裝潢貸年限</td><td>15 年</td></tr>
-  <tr><td class="info-label">裝潢貸參考利率</td><td>5.7%</td></tr>
+  <tr><td class="info-label">裝潢貸年限</td><td>{{ reno_term }}</td></tr>
+  <tr><td class="info-label">裝潢貸參考利率</td><td>{{ reno_rate }}</td></tr>
 </table>
 
 <div class="sub-title">(C)　可運用資金試算</div>
@@ -498,13 +499,13 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
   <tbody>
     <tr>
       <td>{{ invest_amount }} 萬</td>
-      <td>9.5%</td>
+      <td>{{ dividend_rate }}</td>
       <td>每年配息 1 次</td>
       <td class="gold">{{ div_once }} 萬 左右</td>
     </tr>
     <tr>
       <td>{{ invest_amount }} 萬</td>
-      <td>9.5%</td>
+      <td>{{ dividend_rate }}</td>
       <td>每年配息 2 次</td>
       <td class="gold">{{ div_twice }} 萬 左右</td>
     </tr>
@@ -518,12 +519,12 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
   <div class="highlight-box">
     <div class="highlight-label">每月正向現金流（寬限期內）</div>
     <div class="highlight-value">{{ cashflow_grace }}</div>
-    <div class="highlight-unit">扣除房貸利息後</div>
+    <div class="highlight-unit">萬元／月，扣除房貸利息後</div>
   </div>
   <div class="highlight-box">
     <div class="highlight-label">每月正向現金流（寬限期後）</div>
     <div class="highlight-value">{{ cashflow_after }}</div>
-    <div class="highlight-unit">扣除房貸本利攤後</div>
+    <div class="highlight-unit">萬元／月，扣除房貸本利攤後</div>
   </div>
   <div class="highlight-box">
     <div class="highlight-label">壽險保障（身故保底）</div>
@@ -560,7 +561,7 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
     <tr>
       <td>年度財務顧問年費</td>
       <td class="gold" style="font-weight:700">新台幣 {{ annual_fee }} 元</td>
-      <td>合約簽訂後 3 個工作日內</td>
+      <td>{{ annual_fee_due }}</td>
     </tr>
   </tbody>
 </table>
@@ -604,6 +605,9 @@ HTML_TEMPLATE_NATURAL = """<!DOCTYPE html>
   <div class="sign-card party-a">
     <div class="sign-card-header">甲　方（委任人）</div>
     <div class="sign-row"><div class="sign-label">姓名</div><div class="sign-value">{{ client_name }}</div></div>
+    <div class="sign-row"><div class="sign-label">身分證字號</div><div class="sign-value">{{ client_id }}</div></div>
+    <div class="sign-row"><div class="sign-label">戶籍地址</div><div class="sign-value">{{ client_addr }}</div></div>
+    <div class="sign-row"><div class="sign-label">手機</div><div class="sign-value">{{ client_phone }}</div></div>
     <div class="sign-row"><div class="sign-label">簽章</div><div class="sign-value" style="height:14mm"></div></div>
     <div class="sign-row"><div class="sign-label">日期</div><div class="sign-value">中華民國 {{ year }} 年　　月　　日</div></div>
   </div>
@@ -889,6 +893,7 @@ HTML_TEMPLATE_CORPORATE = """<!DOCTYPE html>
     <div class="sign-row"><div class="sign-label">統一編號</div><div class="sign-value">{{ company_tax }}</div></div>
     <div class="sign-row"><div class="sign-label">地址</div><div class="sign-value">{{ company_addr }}</div></div>
     <div class="sign-row"><div class="sign-label">電話</div><div class="sign-value">{{ company_phone }}</div></div>
+    <div class="sign-row"><div class="sign-label">Email</div><div class="sign-value">{{ company_email }}</div></div>
     <div class="sign-row"><div class="sign-label">簽章</div><div class="sign-value" style="height:14mm"></div></div>
     <div class="sign-row"><div class="sign-label">日期</div><div class="sign-value">中華民國 {{ year }} 年　　月　　日</div></div>
   </div>
@@ -965,6 +970,9 @@ def make_pricing_html(form_data: dict) -> str:
     monthly       = form_data.get('外帳基本服務月費（元）', '').strip()
     months_count  = form_data.get('服務月數', '12').strip()
     start_month   = form_data.get('服務起始月份', '').strip()
+    account_fee   = form_data.get('帳管費月費（元）', '').strip()
+    account_start = form_data.get('帳管費起始月份', '').strip()
+    account_months= form_data.get('帳管費月數', '12').strip()
 
     if deposit:
         rows += f"<tr><td>（一）</td><td class='left'>年度財務顧問服務—訂金</td><td class='gold'>NT$ {deposit}</td><td class='left'>{deposit_date}</td></tr>"
@@ -987,6 +995,10 @@ def make_pricing_html(form_data: dict) -> str:
             rows += f"<tr><td>（三）</td><td class='left'>外帳服務月費</td><td class='gold'>NT$ {monthly}</td><td class='left'>每月月初3號</td></tr>"
     elif monthly:
         rows += f"<tr><td>（三）</td><td class='left'>外帳服務月費</td><td class='gold'>NT$ {monthly}</td><td class='left'>每月月初3號</td></tr>"
+
+    if account_fee:
+        detail = f"自 {account_start} 起，共 {account_months} 個月" if account_start else f"共 {account_months} 個月"
+        rows += f"<tr><td>（帳管）</td><td class='left'>銀行開戶帳管服務月費</td><td class='gold'>NT$ {account_fee}</td><td class='left'>{detail}</td></tr>"
 
     return rows or "<tr><td colspan='4' style='text-align:center;color:#999'>（依實際服務項目另行報價）</td></tr>"
 
@@ -1160,6 +1172,31 @@ WEB_CSS = """
   .btn-submit:hover { opacity: 0.88; }
   .btn-submit:active { opacity: 0.75; }
 
+  .report-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .report-actions .btn-submit { margin: 0; }
+  .report-actions .btn-corporate {
+    background: var(--navy);
+    color: #fff;
+    border: 2px solid var(--gold);
+  }
+  .form-intro {
+    background: #fff;
+    border: 1px solid var(--divider);
+    border-left: 4px solid var(--gold);
+    border-radius: 6px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+    color: var(--text-mid);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .optional-note { font-size: 12px; color: #777; margin-bottom: 16px; }
+
   .back-link {
     display: inline-block;
     margin-bottom: 20px;
@@ -1177,6 +1214,7 @@ WEB_CSS = """
     .field-grid.three { grid-template-columns: 1fr; }
     .checkbox-grid { grid-template-columns: 1fr; }
     .btn-row { flex-direction: column; align-items: center; }
+    .report-actions { grid-template-columns: 1fr; }
   }
 </style>
 """
@@ -1200,10 +1238,12 @@ LANDING_HTML = """<!DOCTYPE html>
   <div class="landing-cn">昱 成 資 產 管 理 顧 問 有 限 公 司</div>
   <div class="landing-sub">Asset Management Consultants</div>
   <div class="landing-gold-rule"></div>
-  <div class="landing-title">選擇報告書類型</div>
+  <div class="landing-title">綜合版客戶資料輸入</div>
   <div class="btn-row">
-    <a href="/自然人" class="btn-main">自然人版</a>
-    <a href="/法人" class="btn-outline">法人版</a>
+    <a href="/綜合版" class="btn-main">開始填寫綜合版</a>
+  </div>
+  <div style="margin-top:22px;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.8">
+    客戶資料只需填寫一次，完成後可分別下載<br>自然人財務規劃報告書與法人財務顧問報告書
   </div>
   <div class="landing-footer">
     114061 台北市內湖區文湖街82號2樓　｜　02-2657-9693　｜　wealth@yuchengpro.com
@@ -1689,6 +1729,228 @@ toggleSection('cb_office', 'section_office');
 
 
 # ══════════════════════════════════════════════════════════
+# 綜合版表單：單一資料來源，產出自然人與法人兩份報告
+# 欄位與「客戶資料輸入表_綜合版.xlsx」一致。
+# ══════════════════════════════════════════════════════════
+def form_field(label, name=None, placeholder='', default='', required=False, input_type='text', kind='input', field_id=''):
+    return {
+        'label': label,
+        'name': name or label,
+        'placeholder': placeholder,
+        'default': default,
+        'required': required,
+        'input_type': input_type,
+        'kind': kind,
+        'id': field_id,
+    }
+
+
+COMPREHENSIVE_SECTIONS = [
+    {
+        'title': '一、個人基本資料',
+        'note': '星號（＊）為必填欄位，將用於報告封面與合約簽署頁。',
+        'fields': [
+            form_field('姓名（委託人）', placeholder='例：王大明', required=True),
+            form_field('身分證字號', placeholder='例：A123456789', required=True),
+            form_field('戶籍地址', placeholder='完整戶籍地址', required=True),
+            form_field('手機', placeholder='例：0912-345-678', required=True),
+            form_field('聯絡 Email', name='聯絡Email', placeholder='例：info@email.com', input_type='email'),
+            form_field('執行專案顧問', placeholder='顧問姓名', required=True),
+            form_field('客戶關係經理', placeholder='選填'),
+        ],
+    },
+    {
+        'title': '二、法人資料',
+        'note': '已有公司或本次要設立公司時填寫；若尚未成立，可先填預定公司名稱。',
+        'fields': [
+            form_field('公司名稱', placeholder='例：昱成股份有限公司'),
+            form_field('公司統一編號', placeholder='例：12345678'),
+            form_field('公司地址', placeholder='公司登記地址'),
+            form_field('公司電話', placeholder='例：02-1234-5678'),
+        ],
+    },
+    {
+        'title': '三、服務範圍',
+        'note': '請勾選本案需要的服務；未勾選的項目不會列為本次法人服務範圍。',
+        'kind': 'checkboxes',
+        'fields': [
+            form_field('不動產增貸規劃', kind='checkbox', field_id='service_property'),
+            form_field('保單現金流規劃', kind='checkbox', field_id='service_insurance'),
+            form_field('設立有限公司', kind='checkbox', field_id='service_setup'),
+            form_field('稅務最適化規劃', kind='checkbox', field_id='service_tax'),
+            form_field('企業融資申請', kind='checkbox', field_id='service_loan'),
+            form_field('外聘財務室服務', kind='checkbox', field_id='service_office'),
+            form_field('銀行金流服務', kind='checkbox', field_id='service_cashflow'),
+            form_field('銀行開戶服務', kind='checkbox', field_id='service_bank'),
+        ],
+    },
+    {
+        'title': '四、不動產增貸規劃',
+        'note': '不需要此服務可整區留空。',
+        'fields': [
+            form_field('增貸標的不動產', placeholder='房屋完整地址'),
+            form_field('預估不動產淨值（萬元）', placeholder='例：1,500'),
+            form_field('最高可貸成數（成）', placeholder='例：8', default='8'),
+            form_field('預估房貸額度（萬元）', placeholder='例：1,200'),
+            form_field('寬限期', placeholder='例：3年', default='3年'),
+            form_field('最長還款年限', placeholder='例：30年', default='30年'),
+            form_field('房貸參考利率', placeholder='例：2.06%～2.3%', default='2.06%～2.3%'),
+            form_field('裝潢貸款額度（萬元）', placeholder='例：100'),
+            form_field('裝潢貸年限', placeholder='例：5年', default='5年'),
+            form_field('裝潢貸參考利率', placeholder='例：3%～4%', default='3%～4%'),
+            form_field('合計核貸額度（萬元）', placeholder='例：1,300'),
+            form_field('現有房貸餘額（萬元）', placeholder='例：500'),
+            form_field('預估可運用資金（萬元）', placeholder='例：800'),
+            form_field('寬限期房貸月付（元）', placeholder='例：20,600'),
+            form_field('還款期房貸月付（元）', placeholder='例：45,200'),
+            form_field('裝潢貸月付（元）', placeholder='例：19,600'),
+            form_field('寬限期每月合計（元）', placeholder='例：40,200'),
+            form_field('還款期每月合計（元）', placeholder='例：64,800'),
+        ],
+    },
+    {
+        'title': '五、保單現金流規劃',
+        'note': '不需要此服務可整區留空。',
+        'fields': [
+            form_field('規劃投資金額（萬元）', placeholder='例：500'),
+            form_field('年配息率', placeholder='例：8%', default='8%'),
+            form_field('年配息一次（萬元）', placeholder='例：40'),
+            form_field('年配息兩次（萬元）', placeholder='例：20'),
+            form_field('寬限期每月現金流（萬元）', placeholder='例：1.9'),
+            form_field('還款期每月現金流（萬元）', placeholder='例：0.5'),
+            form_field('壽險保障（萬元）', placeholder='例：1,200'),
+        ],
+    },
+    {
+        'title': '六、設立有限公司時程',
+        'note': '不需要設立公司可整區留空；日期格式建議使用 YYYY/MM/DD。',
+        'fields': [
+            form_field('步驟：設立營業項目（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：公司名稱確認（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：預查核准（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：開設銀行籌備戶（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：營業地址登記（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：資本額匯入（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：市政府設立申請（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：國稅局登記（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：負責人國稅局簽名（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：購票卡申請（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：發票購買（日期）', placeholder='YYYY/MM/DD'),
+            form_field('步驟：銀行轉正式戶（日期）', placeholder='YYYY/MM/DD'),
+        ],
+    },
+    {
+        'title': '七、法人財務規劃參數',
+        'note': '請依已勾選的法人服務填寫相關欄位。',
+        'fields': [
+            form_field('協助年度', placeholder='例：116年', default='116年'),
+            form_field('稅務服務費率', placeholder='例：1~3%', default='1~3%'),
+            form_field('融資目標金額（萬元）', placeholder='例：1,200'),
+            form_field('青創貸款目標額度（萬元）', placeholder='例：600', default='600'),
+            form_field('青創參考利率', placeholder='例：2.295%', default='2.295%'),
+            form_field('企業貸款目標額度（萬元）', placeholder='例：500', default='500'),
+            form_field('企業貸款參考利率', placeholder='例：2.2%～4%', default='2.2%～4%'),
+            form_field('融資服務費率（%）', placeholder='例：2%', default='2%'),
+            form_field('外帳基本服務月費（元）', placeholder='例：25,000'),
+            form_field('服務起始月份', placeholder='例：2026年4月'),
+            form_field('服務月數', placeholder='例：12', default='12'),
+            form_field('帳管費月費（元）', placeholder='例：5,000'),
+            form_field('帳管費起始月份', placeholder='例：115年7月'),
+            form_field('帳管費月數', placeholder='例：12', default='12'),
+        ],
+    },
+    {
+        'title': '八、服務報價',
+        'note': '有個人服務請填自然人顧問費；有法人服務請填訂金與尾款。',
+        'fields': [
+            form_field('自然人年度顧問費（元）', placeholder='例：60,000'),
+            form_field('自然人顧問費付款日期', placeholder='付款期限或條件', default='合約簽訂後3個工作日內'),
+            form_field('年度財務顧問費-訂金（元）', placeholder='例：50,000'),
+            form_field('訂金付款日期', placeholder='例：2026/03/23'),
+            form_field('年度財務顧問費-尾款（元）', placeholder='例：150,000'),
+            form_field('尾款付款條件', placeholder='付款條件', default='銀行帳戶完成開立後1個工作天匯款'),
+        ],
+    },
+    {
+        'title': '九、合約簽署資訊',
+        'note': '請填民國年、月、日。',
+        'fields': [
+            form_field('合約年份（民國）', placeholder='例：115', required=True),
+            form_field('合約月份', placeholder='例：6', required=True),
+            form_field('合約日期', placeholder='例：1', required=True),
+        ],
+    },
+]
+
+
+COMPREHENSIVE_FORM_HTML = """<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>綜合版客戶資料｜昱成報告書系統</title>
+""" + WEB_CSS + """
+</head>
+<body>
+<div class="form-header">
+  <img src="/logo" alt="昱成 Logo">
+  <div class="form-header-text">
+    <h1>綜合版客戶資料輸入</h1>
+    <p>一份資料，同時產出自然人與法人兩種報告書</p>
+  </div>
+</div>
+
+<div class="form-container">
+  <a href="/" class="back-link">← 返回首頁</a>
+  <div class="form-intro">
+    <strong>填寫方式：</strong>星號（＊）為全案必填；其餘欄位依客戶需要的服務填寫即可。<br>
+    填寫完成後，可在頁面最下方分別下載兩種 PDF，資料不會儲存在網站中。
+  </div>
+  <form method="POST" autocomplete="off">
+    {% for section in sections %}
+    <div class="form-section">
+      <div class="section-header">{{ section.title }}</div>
+      <div class="section-body">
+        {% if section.note %}<div class="optional-note">{{ section.note }}</div>{% endif %}
+        {% if section.kind == 'checkboxes' %}
+        <div class="checkbox-grid">
+          {% for field in section.fields %}
+          <label class="checkbox-item" for="{{ field.id }}">
+            <input type="checkbox" id="{{ field.id }}" name="{{ field.name }}" value="✓">
+            <span>{{ field.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="field-grid">
+          {% for field in section.fields %}
+          <div class="field-group">
+            <label>{{ field.label }}{% if field.required %}<span class="req">＊</span>{% endif %}</label>
+            <input type="{{ field.input_type }}" name="{{ field.name }}"
+                   placeholder="{{ field.placeholder }}" value="{{ field.default }}" {% if field.required %}required{% endif %}>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="form-intro">
+      按下下載後會在新分頁產生 PDF。Render 免費主機產生一份報告約需 2～3 分鐘，處理期間請勿重複點擊。
+    </div>
+    <div class="report-actions">
+      <button type="submit" class="btn-submit" formaction="/generate/自然人" formtarget="_blank">下載自然人報告書</button>
+      <button type="submit" class="btn-submit btn-corporate" formaction="/generate/法人" formtarget="_blank">下載法人報告書</button>
+    </div>
+  </form>
+</div>
+</body>
+</html>
+"""
+
+
+# ══════════════════════════════════════════════════════════
 # 路由
 # ══════════════════════════════════════════════════════════
 @app.route('/')
@@ -1698,56 +1960,80 @@ def index():
 
 @app.route('/自然人')
 def form_natural():
-    return render_template_string(NATURAL_FORM_HTML)
+    return redirect('/綜合版')
 
 
 @app.route('/法人')
 def form_corporate():
-    return render_template_string(CORPORATE_FORM_HTML)
+    return redirect('/綜合版')
+
+
+@app.route('/綜合版')
+def form_comprehensive():
+    return render_template_string(COMPREHENSIVE_FORM_HTML, sections=COMPREHENSIVE_SECTIONS)
 
 
 @app.route('/generate/自然人', methods=['POST'])
 def generate_natural():
     f = request.form
 
-    def fv(key, default='—'):
-        return f.get(key, '').strip() or default
+    def fv(*keys, default='—'):
+        for key in keys:
+            value = f.get(key, '').strip()
+            if value:
+                return value
+        return default
+
+    def fv_with_unit(*keys, unit, default='—'):
+        value = fv(*keys, default=default)
+        return value if value == '—' or unit in value else f'{value} {unit}'
 
     tpl = Template(HTML_TEMPLATE_NATURAL)
     html = tpl.render(
         logo_gold      = LOGO_DATA_URI,
-        client_name    = fv('客戶姓名', '客戶'),
+        client_name    = fv('姓名（委託人）', '客戶姓名', default='客戶'),
+        client_id      = fv('身分證字號'),
+        client_addr    = fv('戶籍地址'),
+        client_phone   = fv('手機', '聯絡電話'),
         year           = fv('合約年份（民國）'),
         month          = fv('合約月份'),
         day            = fv('合約日期'),
         # 不動產
-        property_addr  = fv('不動產地址'),
+        property_addr  = fv('增貸標的不動產', '不動產地址'),
         net_value      = fv('預估不動產淨值（萬元）'),
-        loan_amount    = fv('預估最高可貸額度（萬元）'),
-        reno_amount    = fv('裝潢貸款額度（萬元）', '0'),
+        max_ltv        = fv_with_unit('最高可貸成數（成）', unit='成', default='8 成'),
+        loan_amount    = fv('預估房貸額度（萬元）', '預估最高可貸額度（萬元）'),
+        grace_period   = fv('寬限期', default='3 年'),
+        max_term       = fv('最長還款年限', default='30 年'),
+        mtg_rate       = fv('房貸參考利率', default='2.06%～2.3%'),
+        reno_amount    = fv('裝潢貸款額度（萬元）', default='0'),
+        reno_term      = fv('裝潢貸年限', default='5 年'),
+        reno_rate      = fv('裝潢貸參考利率', default='3%～4%'),
         total_loan     = fv('合計核貸額度（萬元）'),
         existing_loan  = fv('現有房貸餘額（萬元）'),
         available_funds= fv('預估可運用資金（萬元）'),
         # 月還款
-        mtg_grace      = fv('房貸月還款（寬限期內，元）'),
-        reno_monthly   = fv('裝潢貸月還款（元）', '0'),
-        total_grace    = fv('總月付（寬限期內，元）'),
-        mtg_full       = fv('房貸月還款（寬限期後，元）'),
-        total_full     = fv('總月付（寬限期後，元）'),
+        mtg_grace      = fv('寬限期房貸月付（元）', '房貸月還款（寬限期內，元）'),
+        reno_monthly   = fv('裝潢貸月付（元）', '裝潢貸月還款（元）', default='0'),
+        total_grace    = fv('寬限期每月合計（元）', '總月付（寬限期內，元）'),
+        mtg_full       = fv('還款期房貸月付（元）', '房貸月還款（寬限期後，元）'),
+        total_full     = fv('還款期每月合計（元）', '總月付（寬限期後，元）'),
         # 現金流
         invest_amount  = fv('規劃投資金額（萬元）'),
-        div_once       = fv('年配息金額（一次配，萬元）', '—'),
-        div_twice      = fv('年配息金額（二次配，萬元）', '—'),
-        cashflow_grace = fv('每月正向現金流（寬限期內）'),
-        cashflow_after = fv('每月正向現金流（寬限期後）'),
-        life_insure    = fv('身故壽險保底金額（萬元）', '—'),
+        dividend_rate  = fv('年配息率', default='8%'),
+        div_once       = fv('年配息一次（萬元）', '年配息金額（一次配，萬元）'),
+        div_twice      = fv('年配息兩次（萬元）', '年配息金額（二次配，萬元）'),
+        cashflow_grace = fv('寬限期每月現金流（萬元）', '每月正向現金流（寬限期內）'),
+        cashflow_after = fv('還款期每月現金流（萬元）', '每月正向現金流（寬限期後）'),
+        life_insure    = fv('壽險保障（萬元）', '身故壽險保底金額（萬元）'),
         # 費用
-        annual_fee     = fv('年度財務顧問費（元）'),
+        annual_fee     = fv('自然人年度顧問費（元）', '年度財務顧問費（元）'),
+        annual_fee_due = fv('自然人顧問費付款日期', default='合約簽訂後3個工作日內'),
         advisor        = fv('執行專案顧問'),
     )
 
     pdf_bytes = weasyprint.HTML(string=html).write_pdf()
-    client_name = fv('客戶姓名', '客戶')
+    client_name = fv('姓名（委託人）', '客戶姓名', default='客戶')
     filename = f"{client_name}_財務規劃報告書.pdf"
 
     return send_file(
@@ -1763,21 +2049,29 @@ def generate_corporate():
     f = request.form
     form_data = {k: v for k, v in f.items()}
 
-    def fv(key, default='—'):
-        return form_data.get(key, '').strip() or default
+    def fv(*keys, default='—'):
+        for key in keys:
+            value = form_data.get(key, '').strip()
+            if value:
+                return value
+        return default
 
     # 服務範圍 flags
     need_setup  = bool(f.get('設立有限公司'))
     need_tax    = bool(f.get('稅務最適化規劃'))
     need_loan   = bool(f.get('企業融資申請'))
     need_office = bool(f.get('外聘財務室服務'))
-    need_bank   = bool(f.get('銀行開戶與金流規劃'))
+    need_bank_flow = bool(f.get('銀行金流服務'))
+    need_bank_open = bool(f.get('銀行開戶服務'))
+    need_bank   = need_bank_flow or need_bank_open or bool(f.get('銀行開戶與金流規劃'))
 
     scopes = []
     if need_setup:  scopes.append('設立有限公司')
     if need_tax:    scopes.append('稅務規劃')
     if need_loan:   scopes.append('企業融資')
     if need_office: scopes.append('外聘財務室')
+    if need_bank_flow: scopes.append('銀行金流')
+    if need_bank_open: scopes.append('銀行開戶')
     service_scope = '　×　'.join(scopes) if scopes else '財務顧問服務'
 
     steps_rows   = make_steps_html(form_data)
@@ -1786,13 +2080,14 @@ def generate_corporate():
     tpl = Template(HTML_TEMPLATE_CORPORATE)
     html = tpl.render(
         logo_gold     = LOGO_DATA_URI,
-        company_name  = fv('公司名稱（委託方）', '委託方'),
-        rep_name      = fv('負責人姓名'),
+        company_name  = fv('公司名稱', '公司名稱（委託方）', default='公司名稱待確認'),
+        rep_name      = fv('姓名（委託人）', '負責人姓名'),
         company_tax   = fv('公司統一編號'),
-        company_addr  = fv('公司地址'),
-        company_phone = fv('聯絡電話'),
+        company_addr  = fv('公司地址', '戶籍地址'),
+        company_phone = fv('公司電話', '手機', '聯絡電話'),
+        company_email = fv('聯絡Email', default=''),
         advisor       = fv('執行專案顧問'),
-        crm           = fv('客戶關係經理', ''),
+        crm           = fv('客戶關係經理', default=''),
         year          = fv('合約年份（民國）'),
         month         = fv('合約月份'),
         day           = fv('合約日期'),
@@ -1804,24 +2099,24 @@ def generate_corporate():
         need_office   = need_office,
         need_bank     = need_bank,
         # financing
-        loan_target   = fv('融資目標金額（萬元）', '1,100'),
-        qing_amount   = fv('青創貸款目標額度（萬元）', '600'),
-        qing_rate     = fv('青創參考利率', '2.295%'),
-        corp_amount   = fv('企業貸款目標額度（萬元）', '500'),
-        corp_rate     = fv('企業貸款參考利率', '2.2%～4%'),
-        loan_fee_rate = fv('融資服務費率（%）', '2%'),
+        loan_target   = fv('融資目標金額（萬元）', default='1,200'),
+        qing_amount   = fv('青創貸款目標額度（萬元）', default='600'),
+        qing_rate     = fv('青創參考利率', default='2.295%'),
+        corp_amount   = fv('企業貸款目標額度（萬元）', default='500'),
+        corp_rate     = fv('企業貸款參考利率', default='2.2%～4%'),
+        loan_fee_rate = fv('融資服務費率（%）', default='2%'),
         # tax
-        tax_year      = fv('協助年度', '116'),
-        tax_fee_rate  = fv('稅務服務費率', '1~3%'),
+        tax_year      = re.sub(r'年$', '', fv('協助年度', default='116年')),
+        tax_fee_rate  = fv('稅務服務費率', default='1~3%'),
         # office
-        monthly_fee   = fv('外帳基本服務月費（元）', '25,000'),
+        monthly_fee   = fv('外帳基本服務月費（元）', default='25,000'),
         # dynamic tables
         steps_rows    = steps_rows,
         pricing_rows  = pricing_rows,
     )
 
     pdf_bytes = weasyprint.HTML(string=html).write_pdf()
-    company = fv('公司名稱（委託方）', '法人客戶')
+    company = fv('公司名稱', '公司名稱（委託方）', default='法人客戶')
     filename = f"{company}_法人財務顧問報告書.pdf"
 
     return send_file(
